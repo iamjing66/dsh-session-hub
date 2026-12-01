@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session hub",
+    "description": "One list of sessions from this installation and every online Remote Host, with recent messages, the files each session wrote, and a way to continue a session on its own device.",
+    "detail": "docs/DETAIL.md"
+  }
+}

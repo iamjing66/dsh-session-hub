@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Session hub">
+  <defs>
+    <linearGradient id="hubBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b6cf6" />
+      <stop offset="1" stop-color="#12a3a0" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#hubBg)" />
+  <g stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity="0.95">
+    <path d="M32 27v7" />
+    <path d="M23.5 20.5 28.6 25.6" />
+    <path d="M40.5 20.5 35.4 25.6" />
+    <path d="M32 34v6.4" />
+  </g>
+  <g fill="#ffffff">
+    <circle cx="32" cy="34" r="5" />
+    <circle cx="17.5" cy="16.5" r="4" opacity="0.92" />
+    <circle cx="46.5" cy="16.5" r="4" opacity="0.92" />
+    <circle cx="32" cy="48.5" r="4" opacity="0.92" />
+  </g>
+</svg>

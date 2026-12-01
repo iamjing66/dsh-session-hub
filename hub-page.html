@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{{TITLE}}</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --panel-2: #f0f2f5;
+    --line: #dfe3e8;
+    --text: #17202a;
+    --muted: #667085;
+    --accent: #2563eb;
+    --accent-soft: #e6efff;
+    --warn: #b54708;
+    --ok: #0f7b46;
+    --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171c;
+      --panel: #1b1f26;
+      --panel-2: #222731;
+      --line: #2e3541;
+      --text: #e6e9ef;
+      --muted: #98a2b3;
+      --accent: #6fa8ff;
+      --accent-soft: #1e2b3f;
+      --warn: #f0a35e;
+      --ok: #54c08a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans CJK SC", sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    flex: 0 0 auto;
+  }
+  header h1 { font-size: 15px; font-weight: 650; margin: 0; letter-spacing: .01em; }
+  header .meta { color: var(--muted); font-size: 12px; }
+  header .spacer { flex: 1; }
+  button {
+    font: inherit;
+    color: inherit;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button:disabled { opacity: .55; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  input[type="search"], textarea {
+    font: inherit;
+    color: inherit;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 10px;
+    width: 100%;
+  }
+  textarea { resize: vertical; min-height: 68px; }
+  main { flex: 1; display: flex; min-height: 0; }
+  aside {
+    width: 300px;
+    flex: 0 0 auto;
+    border-right: 1px solid var(--line);
+    background: var(--panel);
+    overflow: auto;
+    padding: 10px;
+  }
+  section.list { flex: 1; overflow: auto; padding: 14px 18px; min-width: 0; }
+  .device { margin-bottom: 10px; }
+  .device-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 8px; cursor: pointer;
+    font-weight: 600;
+  }
+  .device-head:hover { background: var(--panel-2); }
+  .device-head.active { background: var(--accent-soft); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: 0 0 auto; }
+  .dot.self { background: var(--accent); }
+  .ws {
+    margin: 2px 0 2px 16px;
+    padding: 5px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13px;
+    display: flex; justify-content: space-between; gap: 8px;
+  }
+  .ws:hover { background: var(--panel-2); color: var(--text); }
+  .ws.active { background: var(--accent-soft); color: var(--text); }
+  .ws .count { font-variant-numeric: tabular-nums; opacity: .7; }
+  .row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel); margin-bottom: 8px; cursor: pointer;
+  }
+  .row:hover { border-color: var(--accent); }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .title.empty { color: var(--muted); font-weight: 500; }
+  .row .sub { color: var(--muted); font-size: 12px; display: flex; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+  .pill {
+    font-size: 11px; padding: 1px 7px; border-radius: 999px;
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--line);
+  }
+  .pill.run { color: var(--ok); border-color: var(--ok); }
+  .pill.self { color: var(--accent); border-color: var(--accent); }
+  .empty-state { color: var(--muted); padding: 40px 8px; text-align: center; }
+  .banner {
+    border: 1px solid var(--warn); color: var(--warn); background: transparent;
+    border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; font-size: 12.5px;
+  }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .toolbar .search { flex: 1; }
+  .crumb { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+  /* detail overlay */
+  .drawer-mask {
+    position: fixed; inset: 0; background: rgba(9, 12, 18, .42);
+    display: flex; justify-content: flex-end; z-index: 30;
+  }
+  .drawer {
+    width: min(760px, 100%); background: var(--bg); height: 100%;
+    display: flex; flex-direction: column; border-left: 1px solid var(--line);
+  }
+  .drawer header { gap: 10px; }
+  .drawer .body { flex: 1; overflow: auto; padding: 16px; }
+  .drawer .composer { border-top: 1px solid var(--line); padding: 12px 16px; background: var(--panel); }
+  .msg { margin-bottom: 12px; display: flex; }
+  .msg .bubble {
+    max-width: 92%; padding: 9px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--panel); white-space: pre-wrap; word-break: break-word;
+  }
+  .msg.user { justify-content: flex-end; }
+  .msg.user .bubble { background: var(--accent-soft); border-color: transparent; }
+  .msg .who { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .art { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; }
+  .art:hover { background: var(--panel-2); }
+  .art code { font-family: var(--mono); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 8px; }
+  .status { font-size: 12px; color: var(--muted); }
+  .status.err { color: var(--warn); }
+  a { color: var(--accent); }
+  @media (max-width: 760px) {
+    aside { width: 100%; max-height: 34vh; border-right: 0; border-bottom: 1px solid var(--line); }
+    main { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>{{TITLE}}</h1>
+  <span class="meta" id="meta">加载中…</span>
+  <span class="spacer"></span>
+  <button id="refresh" title="重新读取所有设备">刷新</button>
+</header>
+<main>
+  <aside id="devices"></aside>
+  <section class="list">
+    <div class="toolbar">
+      <div class="search"><input id="search" type="search" placeholder="搜索会话标题、路径、预设…" /></div>
+      <button id="scope-all">全部最近</button>
+    </div>
+    <div id="banners"></div>
+    <div class="crumb" id="crumb"></div>
+    <div id="sessions"><div class="empty-state">加载中…</div></div>
+  </section>
+</main>
+<div id="drawer-root"></div>
+
+<script>
+(() => {
+  const BASE = '{{BASE}}'
+  const state = {
+    overview: null,
+    loading: false,
+    scope: { kind: 'all' },
+    query: '',
+    drawer: null,
+  }
+
+  const el = (tag, props = {}, children = []) => {
+    const node = document.createElement(tag)
+    for (const [key, value] of Object.entries(props)) {
+      if (key === 'class') node.className = value
+      else if (key === 'text') node.textContent = value
+      else if (key === 'on') for (const [event, handler] of Object.entries(value)) node.addEventListener(event, handler)
+      else if (value !== undefined && value !== null) node.setAttribute(key, String(value))
+    }
+    for (const child of [].concat(children)) if (child) node.append(child)
+    return node
+  }
+
+  const timeAgo = (ms) => {
+    if (!ms) return '未知时间'
+    const delta = Date.now() - Number(ms)
+    if (delta < 60_000) return '刚刚'
+    const minutes = Math.floor(delta / 60_000)
+    if (minutes < 60) return minutes + ' 分钟前'
+    const hours = Math.floor(minutes / 60)
+    if (hours < 24) return hours + ' 小时前'
+    const days = Math.floor(hours / 24)
+    if (days < 30) return days + ' 天前'
+    return new Date(Number(ms)).toLocaleDateString()
+  }
+
+  const api = async (path, options) => {
+    const response = await fetch(BASE + path, { credentials: 'same-origin', ...options })
+    const text = await response.text()
+    let payload
+    try { payload = text === '' ? {} : JSON.parse(text) } catch { payload = { error: 'BAD_RESPONSE', message: text.slice(0, 300) } }
+    if (!response.ok) {
+      if (response.status === 403) throw new Error('需要已登录的 DSH 浏览器会话：用 DSH 客户端里的「中枢」按钮打开本页，直接在外部工具里访问会被 Host 拒绝。')
+      throw new Error(payload.message || payload.error || ('HTTP ' + response.status))
+    }
+    return payload
+  }
+
+  function allSessions() {
+    const out = []
+    for (const device of state.overview?.devices ?? []) {
+      for (const workspace of device.workspaces ?? []) {
+        for (const session of workspace.sessions ?? []) {
+          out.push({ device, workspace, session })
+        }
+      }
+    }
+    return out
+  }
+
+  function visibleEntries() {
+    const query = state.query.trim().toLowerCase()
+    let entries = allSessions()
+    if (state.scope.kind === 'workspace') {
+      entries = entries.filter((entry) => entry.device.deviceId === state.scope.deviceId && entry.workspace.workspaceId === state.scope.workspaceId)
+    } else if (state.scope.kind === 'device') {
+      entries = entries.filter((entry) => entry.device.deviceId === state.scope.deviceId)
+    }
+    if (query !== '') {
+      entries = entries.filter((entry) => {
+        const haystack = [entry.session.title, entry.workspace.path, entry.workspace.title, entry.session.agentPreset, entry.device.name]
+          .join(' ').toLowerCase()
+        return haystack.includes(query)
+      })
+    }
+    return entries.sort((a, b) => (b.session.updatedAt || 0) - (a.session.updatedAt || 0))
+  }
+
+  function renderDevices() {
+    const root = document.getElementById('devices')
+    root.replaceChildren()
+    const devices = state.overview?.devices ?? []
+    if (devices.length === 0) {
+      root.append(el('div', { class: 'empty-state', text: '没有可用设备' }))
+      return
+    }
+    for (const device of devices) {
+      const active = state.scope.kind !== 'all' && state.scope.deviceId === device.deviceId && state.scope.kind === 'device'
+      const head = el('div', { class: 'device-head' + (active ? ' active' : ''), on: { click: () => { state.scope = { kind: 'device', deviceId: device.deviceId }; render() } } }, [
+        el('span', { class: 'dot' + (device.self ? ' self' : '') }),
+        el('span', { text: device.name + (device.self ? '（本机）' : '') }),
+        el('span', { class: 'spacer', style: 'flex:1' }),
+        el('span', { class: 'count', style: 'color:var(--muted);font-size:12px', text: String((device.workspaces ?? []).reduce((sum, ws) => sum + (ws.sessions?.length ?? 0), 0)) }),
+      ])
+      const group = el('div', { class: 'device' }, [head])
+      for (const workspace of device.workspaces ?? []) {
+        const isActive = state.scope.kind === 'workspace' && state.scope.workspaceId === workspace.workspaceId && state.scope.deviceId === device.deviceId
+        group.append(el('div', {
+          class: 'ws' + (isActive ? ' active' : ''),
+          title: workspace.path || workspace.title,
+          on: { click: () => { state.scope = { kind: 'workspace', deviceId: device.deviceId, workspaceId: workspace.workspaceId, path: workspace.path, title: workspace.title }; render() } },
+        }, [
+          el('span', { text: workspace.title || workspace.path || workspace.workspaceId, style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }),
+          el('span', { class: 'count', text: String(workspace.sessions?.length ?? 0) }),
+        ]))
+      }
+      if (device.error) group.append(el('div', { class: 'hint', style: 'margin-left:16px', text: '读取失败：' + device.error }))
+      root.append(group)
+    }
+  }
+
+  function renderSessions() {
+    const root = document.getElementById('sessions')
+    root.replaceChildren()
+    const entries = visibleEntries()
+    const crumb = document.getElementById('crumb')
+    if (state.scope.kind === 'all') crumb.textContent = '全部设备的最近会话（' + entries.length + '）'
+    else if (state.scope.kind === 'device') crumb.textContent = '设备 · ' + (entries[0]?.device.name ?? '') + '（' + entries.length + '）'
+    else crumb.textContent = '工作区 · ' + (state.scope.title || state.scope.path) + '（' + entries.length + '）'
+    if (entries.length === 0) {
+      root.append(el('div', { class: 'empty-state', text: state.loading ? '加载中…' : '没有匹配的会话' }))
+      return
+    }
+    for (const entry of entries) {
+      const { device, workspace, session } = entry
+      const pills = []
+      if (device.self) pills.push(el('span', { class: 'pill self', text: '本机' }))
+      else pills.push(el('span', { class: 'pill', text: device.name }))
+      if (session.running) pills.push(el('span', { class: 'pill run', text: '运行中' }))
+      if (session.agentPreset) pills.push(el('span', { class: 'pill', text: session.agentPreset }))
+      const row = el('div', { class: 'row', on: { click: () => openSession(entry) } }, [
+        el('div', { class: 'grow' }, [
+          el('div', { class: 'title' + (session.title ? '' : ' empty'), text: session.title || '（未命名会话）' }),
+          el('div', { class: 'sub' }, [
+            el('span', { text: timeAgo(session.updatedAt) }),
+            el('span', { text: workspace.title || workspace.path || '' }),
+            ...pills,
+          ]),
+        ]),
+      ])
+      root.append(row)
+    }
+  }
+
+  function renderBanners() {
+    const root = document.getElementById('banners')
+    root.replaceChildren()
+    if (state.overview && state.overview.remoteAvailable === false) {
+      root.append(el('div', { class: 'banner', text: '跨设备通道不可用：只有本机会话。请确认 ds-harness-remote 已登录。' }))
+    }
+    for (const error of state.overview?.errors ?? []) {
+      root.append(el('div', { class: 'banner', text: (error.scope || 'remote') + '：' + error.message }))
+    }
+  }
+
+  function renderMeta() {
+    const meta = document.getElementById('meta')
+    const devices = state.overview?.devices ?? []
+    const online = devices.filter((device) => !device.self).length
+    const sessions = allSessions().length
+    meta.textContent = devices.length + ' 台设备（远端在线 ' + online + '）· ' + sessions + ' 个会话' + (state.overview?.cached ? ' · 缓存' : '')
+  }
+
+  function render() {
+    renderDevices()
+    renderBanners()
+    renderSessions()
+    renderMeta()
+    document.getElementById('scope-all').disabled = state.scope.kind === 'all'
+  }
+
+  async function load(force) {
+    state.loading = true
+    document.getElementById('refresh').disabled = true
+    try {
+      state.overview = await api('/api/overview' + (force ? '?refresh=1' : ''))
+    } catch (error) {
+      state.overview = { devices: [], errors: [{ scope: 'hub', message: String(error.message || error) }], remoteAvailable: false }
+    } finally {
+      state.loading = false
+      document.getElementById('refresh').disabled = false
+      render()
+    }
+  }
+
+  /* ------------------------------------------------------------- detail view */
+
+  function closeDrawer() {
+    state.drawer = null
+    document.getElementById('drawer-root').replaceChildren()
+  }
+
+  async function openSession(entry) {
+    const { device, workspace, session } = entry
+    state.drawer = { entry, detail: null, error: null, busy: false, notice: null }
+    renderDrawer()
+    try {
+      const params = new URLSearchParams({ hostId: device.deviceId, workspaceId: workspace.workspaceId, sessionId: session.sessionId })
+      state.drawer.detail = await api('/api/session?' + params.toString())
+    } catch (error) {
+      state.drawer.error = String(error.message || error)
+    }
+    renderDrawer()
+  }
+
+  function renderDrawer() {
+    const root = document.getElementById('drawer-root')
+    root.replaceChildren()
+    if (state.drawer === null) return
+    const { entry, detail, error, busy, notice } = state.drawer
+    const close = el('button', { text: '关闭', on: { click: closeDrawer } })
+    const head = el('header', {}, [
+      el('div', {}, [
+        el('div', { style: 'font-weight:650', text: entry.session.title || '（未命名会话）' }),
+        el('div', { class: 'hint', text: entry.device.name + ' · ' + (entry.workspace.title || entry.workspace.path) + ' · ' + entry.session.sessionId }),
+      ]),
+      el('span', { style: 'flex:1' }),
+      close,
+    ])
+    const body = el('div', { class: 'body' })
+    if (error) body.append(el('div', { class: 'banner', text: '读取失败：' + error }))
+    if (detail === null && !error) body.append(el('div', { class: 'empty-state', text: '读取会话中…' }))
+    if (detail) {
+      if (detail.warning) body.append(el('div', { class: 'banner', text: detail.warning }))
+      if (detail.messages.length === 0) body.append(el('div', { class: 'hint', text: '这段窗口里没有可显示的对话文本（可能只有工具调用与生命周期事件）。' }))
+      for (const message of detail.messages) {
+        body.append(el('div', { class: 'msg ' + message.role }, [
+          el('div', { class: 'bubble' }, [
+            el('div', { class: 'who', text: (message.role === 'user' ? '你' : '助手') + ' · ' + timeAgo(message.time) }),
+            el('div', { text: message.text }),
+          ]),
+        ]))
+      }
+      if (detail.messages.length === 0 && (detail.activity ?? []).length > 0) {
+        body.append(el('div', { class: 'section-title', text: '最近动作' }))
+        for (const action of detail.activity) {
+          body.append(el('div', { class: 'art' }, [
+            el('code', { text: action.name }),
+            el('span', { class: 'hint', text: timeAgo(action.time) }),
+          ]))
+        }
+      }
+      body.append(el('div', { class: 'section-title', text: '产物 · ' + detail.artifacts.length }))
+      if (detail.artifacts.length === 0) body.append(el('div', { class: 'hint', text: '这个会话没有记录到写文件动作。' }))
+      for (const artifact of detail.artifacts) {
+        const button = el('button', { text: '拉取', on: { click: async () => {
+          button.disabled = true
+          button.textContent = '拉取中…'
+          try {
+            const result = await api('/api/artifact', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ hostId: entry.device.deviceId, workspaceId: entry.workspace.workspaceId, sessionId: entry.session.sessionId, path: artifact.path }),
+            })
+            button.replaceWith(el('a', { href: result.url, target: '_blank', rel: 'noopener', text: '打开 ' + result.fileName }))
+          } catch (pullError) {
+            button.disabled = false
+            button.textContent = '重试'
+            state.drawer.notice = '拉取失败：' + String(pullError.message || pullError)
+            renderDrawer()
+          }
+        } } })
+        body.append(el('div', { class: 'art' }, [
+          el('code', { text: artifact.path, title: artifact.path }),
+          el('span', { class: 'hint', text: artifact.tool }),
+          button,
+        ]))
+      }
+      if (notice) body.append(el('div', { class: 'banner', text: notice }))
+    }
+    const textarea = el('textarea', { placeholder: entry.device.self ? '本机会话请在 DSH 自己的输入框里继续' : '给这台设备上的这个会话追加一句话…' })
+    const send = el('button', { class: 'primary', text: '发送并继续', disabled: entry.device.self ? 'disabled' : undefined, on: { click: async () => {
+      const message = textarea.value.trim()
+      if (message === '') return
+      send.disabled = true
+      send.textContent = '发送中…'
+      try {
+        const result = await api('/api/continue', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ hostId: entry.device.deviceId, workspaceId: entry.workspace.workspaceId, sessionId: entry.session.sessionId, message }),
+        })
+        state.drawer.notice = result.kind === 'local' ? result.message : '已排队（operationId ' + result.operationId + '）。远端开始执行后，刷新列表可看到“运行中”。'
+        textarea.value = ''
+      } catch (sendError) {
+        state.drawer.notice = '发送失败：' + String(sendError.message || sendError)
+      }
+      send.disabled = false
+      send.textContent = '发送并继续'
+      renderDrawer()
+    } } })
+    if (entry.device.self) send.disabled = true
+    const composer = el('div', { class: 'composer' }, [
+      textarea,
+      el('div', { style: 'display:flex;gap:8px;align-items:center;margin-top:8px' }, [
+        el('span', { class: 'hint', text: entry.device.self ? '本机会话由本机 DSH 自己持有，枢纽不代写。' : '按远端 Host 现有权限执行；批准请求仍需在该设备上处理。' }),
+        el('span', { style: 'flex:1' }),
+        send,
+      ]),
+    ])
+    root.append(el('div', { class: 'drawer-mask', on: { click: (event) => { if (event.target.classList.contains('drawer-mask')) closeDrawer() } } }, [
+      el('div', { class: 'drawer' }, [head, body, composer]),
+    ]))
+  }
+
+  document.getElementById('refresh').addEventListener('click', () => load(true))
+  document.getElementById('scope-all').addEventListener('click', () => { state.scope = { kind: 'all' }; render() })
+  document.getElementById('search').addEventListener('input', (event) => { state.query = event.target.value; renderSessions() })
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeDrawer() })
+
+  load(false)
+})()
+</script>
+</body>
+</html>

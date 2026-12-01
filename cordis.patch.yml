@@ -1,0 +1,9 @@
+- insert:
+    - id: session-hub
+      name: 'dsh-session-hub'
+      inject:
+        - webServer
+      config:
+        includeLocal: true
+        remoteSessionLimit: 20
+        pageTitle: 会话中枢
