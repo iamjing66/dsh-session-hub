@@ -85,3 +85,7 @@ dsh plugin --profile web add -w /path/to/dsh-session-hub
 ```sh
 pnpm pack --pack-destination dist
 ```
+
+## License
+
+MIT © 2026 iamjing66 — 见 [LICENSE](LICENSE)。

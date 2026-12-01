@@ -2,6 +2,7 @@
   "name": "dsh-session-hub",
   "version": "0.2.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Unified cross-device session and artifact hub for DeepSeek Harness: merges this installation's sessions with every online Remote Host's workspaces and sessions into one panel, continues a session on its own device, and hands a session's context over to a new local session.",
   "exports": {
@@ -18,7 +19,8 @@
     "locale/*.json",
     "docs",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "keywords": [
     "dsh",
