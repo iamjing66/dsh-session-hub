@@ -27,7 +27,7 @@ dsh plugin --profile desktop add -w /path/to/dsh-session-hub-0.2.0.tgz
 2. 浏览器窗口刷新一次（`Ctrl+R`），侧栏底部设置齿轮旁出现「**中枢**」。
 3. 每台机器都装一次，任意一台都能看到全部设备。
 
-多端示例（每台机器各装一次，把 /path/to/dsh-session-hub 换成本机实际的插件目录）：
+多端示例（每台机器各装一次，把 `/path/to/dsh-session-hub` 换成本机实际的插件目录）：
 
 ```sh
 # 本机（Windows 写法）
