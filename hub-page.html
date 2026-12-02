@@ -134,14 +134,22 @@
   .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
   .toolbar .search { flex: 1; }
   .crumb { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
-  /* detail overlay */
-  .drawer-mask {
-    position: fixed; inset: 0; background: rgba(9, 12, 18, .42);
-    display: flex; justify-content: flex-end; z-index: 30;
+  /* detail drawer — <dialog> as a full-viewport scrim: stays viewport-fixed even if the node
+     is reparented out of the top layer, and the card sits on the right edge */
+  .drawer-dialog {
+    position: fixed; inset: 0; box-sizing: border-box; margin: 0;
+    width: 100vw; height: 100vh; height: 100dvh;
+    max-width: none; max-height: none;
+    padding: 0; border: 0; background: rgba(9, 12, 18, .42);
+    color: inherit; overflow: auto; z-index: 2147483000;
   }
+  .drawer-dialog[open] { display: flex; justify-content: flex-end; }
+  .drawer-dialog::backdrop { background: transparent; }
+  .drawer-dialog:modal { overscroll-behavior: contain; }
   .drawer {
-    width: min(760px, 100%); background: var(--bg); height: 100%;
+    width: min(760px, 100%); height: 100%; background: var(--bg);
     display: flex; flex-direction: column; border-left: 1px solid var(--line);
+    overscroll-behavior: contain;
   }
   .drawer header { gap: 10px; }
   .drawer .body { flex: 1; overflow: auto; padding: 16px; }
@@ -187,7 +195,7 @@
     <div id="sessions"><div class="empty-state">加载中…</div></div>
   </section>
 </main>
-<div id="drawer-root"></div>
+<dialog id="drawer" class="drawer-dialog" aria-labelledby="drawer-title"></dialog>
 
 <script>
 (() => {
@@ -376,9 +384,12 @@
 
   /* ------------------------------------------------------------- detail view */
 
+  const drawerEl = document.getElementById('drawer')
+
   function closeDrawer() {
     state.drawer = null
-    document.getElementById('drawer-root').replaceChildren()
+    if (drawerEl.open) drawerEl.close()
+    drawerEl.replaceChildren()
   }
 
   async function openSession(entry) {
@@ -395,14 +406,14 @@
   }
 
   function renderDrawer() {
-    const root = document.getElementById('drawer-root')
+    const root = drawerEl
     root.replaceChildren()
     if (state.drawer === null) return
     const { entry, detail, error, busy, notice } = state.drawer
     const close = el('button', { text: '关闭', on: { click: closeDrawer } })
     const head = el('header', {}, [
       el('div', {}, [
-        el('div', { style: 'font-weight:650', text: entry.session.title || '（未命名会话）' }),
+        el('h1', { id: 'drawer-title', style: 'font-weight:650;font-size:15px;margin:0', text: entry.session.title || '（未命名会话）' }),
         el('div', { class: 'hint', text: entry.device.name + ' · ' + (entry.workspace.title || entry.workspace.path) + ' · ' + entry.session.sessionId }),
       ]),
       el('span', { style: 'flex:1' }),
@@ -489,15 +500,25 @@
         send,
       ]),
     ])
-    root.append(el('div', { class: 'drawer-mask', on: { click: (event) => { if (event.target.classList.contains('drawer-mask')) closeDrawer() } } }, [
-      el('div', { class: 'drawer' }, [head, body, composer]),
-    ]))
+    root.append(el('div', { class: 'drawer' }, [head, body, composer]))
+    if (!root.open) root.showModal()
   }
 
   document.getElementById('refresh').addEventListener('click', () => load(true))
   document.getElementById('scope-all').addEventListener('click', () => { state.scope = { kind: 'all' }; render() })
   document.getElementById('search').addEventListener('input', (event) => { state.query = event.target.value; renderSessions() })
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeDrawer() })
+  drawerEl.addEventListener('close', () => {
+    state.drawer = null
+    drawerEl.replaceChildren()
+  })
+
+  // The dialog is the scrim, so a press on its own background is the light dismiss.
+  drawerEl.addEventListener('mousedown', (event) => { if (event.target === drawerEl) closeDrawer() })
+
+  // Only when the top layer is lost (host reparent): the dialog stays open but Esc no longer reaches it.
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && drawerEl.open && !drawerEl.matches(':modal')) closeDrawer()
+  })
 
   load(false)
 })()

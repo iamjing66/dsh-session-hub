@@ -267,6 +267,63 @@ window.__ModuleLoader__.load({
         label,
       )
 
+    /* ---------------------------------------------------------------- styles */
+
+    function ensureStyles() {
+      if (document.getElementById('dsh-session-hub-style') !== null) return
+      const style = document.createElement('style')
+      style.id = 'dsh-session-hub-style'
+      style.textContent = [
+        /* The shell may reparent the panel after mount, which drops a modal dialog out of the
+           top layer while it stays open. So the dialog itself is the full-viewport scrim and the
+           card is a child: the layout is fixed to the viewport with or without the top layer. */
+        '.dsh-session-hub-dialog {',
+        '  position: fixed;',
+        '  inset: 0;',
+        '  box-sizing: border-box;',
+        '  margin: 0;',
+        '  width: 100vw;',
+        '  height: 100dvh;',
+        '  max-width: none;',
+        '  max-height: none;',
+        '  padding: 0;',
+        '  border: 0;',
+        '  background: rgba(8, 11, 17, 0.42);',
+        '  color: inherit;',
+        '  overflow: auto;',
+        '  z-index: 2147483000;',
+        '}',
+        '.dsh-session-hub-dialog[open] {',
+        '  display: flex;',
+        '  align-items: center;',
+        '  justify-content: center;',
+        '}',
+        '.dsh-session-hub-dialog::backdrop {',
+        '  background: transparent;',
+        '}',
+        '.dsh-session-hub-dialog:modal {',
+        '  overscroll-behavior: contain;',
+        '}',
+        '.dsh-session-hub-card {',
+        '  width: min(1060px, 94vw);',
+        '  height: min(740px, 88vh);',
+        '  display: flex;',
+        '  flex-direction: column;',
+        '  overflow: hidden;',
+        '  border-radius: 12px;',
+        '  overscroll-behavior: contain;',
+        '}',
+        '@media (max-width: 720px), (max-height: 560px) {',
+        '  .dsh-session-hub-card {',
+        '    width: 100vw;',
+        '    height: 100dvh;',
+        '    border-radius: 0;',
+        '  }',
+        '}',
+      ].join('\n')
+      document.head.append(style)
+    }
+
     /* ---------------------------------------------------------- footer button */
 
     function HubAction(props) {
@@ -588,11 +645,31 @@ window.__ModuleLoader__.load({
 
     function HubPanel() {
       const snapshot = useStore()
+      const dialogRef = React.useRef(null)
 
+      // Native <dialog>: showModal() brings the top layer, inert page, focus containment,
+      // Esc/back-gesture dismissal and focus return. No hand-rolled key handler, mask or trap.
+      React.useEffect(() => {
+        const dialog = dialogRef.current
+        if (!snapshot.open || dialog === null || dialog.open) return undefined
+        dialog.showModal()
+        // Initial focus on the primary control; the browser still returns focus to the invoker on close.
+        const primary = dialog.querySelector('input[type="search"]')
+        if (primary !== null) primary.focus()
+
+        return () => {
+          if (dialog.open) dialog.close()
+        }
+      }, [snapshot.open])
+
+      // Only when the top layer is lost (host reparent): the dialog stays open but Esc no longer
+      // reaches it. While modal, the browser owns Esc — no handler is attached for that path.
       React.useEffect(() => {
         if (!snapshot.open) return undefined
         const onKey = (event) => {
-          if (event.key === 'Escape') set({ open: false, detail: null })
+          if (event.key !== 'Escape') return
+          const dialog = dialogRef.current
+          if (dialog !== null && dialog.open && !dialog.matches(':modal')) dialog.close()
         }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
@@ -609,35 +686,27 @@ window.__ModuleLoader__.load({
       const noticeFromHub = snapshot.notice
 
       return h(
-        'div',
+        'dialog',
         {
-          style: {
-            position: 'fixed',
-            inset: 0,
-            zIndex: 60,
-            background: 'rgba(8, 11, 17, 0.42)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            pointerEvents: 'auto',
+          ref: dialogRef,
+          class: 'dsh-session-hub-dialog',
+          'aria-labelledby': 'dsh-session-hub-title',
+          onClose: () => {
+            if (state.open) set({ open: false, detail: null })
           },
           onMouseDown: (event) => {
             if (event.target === event.currentTarget) set({ open: false, detail: null })
           },
+          style: { color: T.text, font: '13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif' },
         },
         h(
           'div',
           {
+            class: 'dsh-session-hub-card',
             style: {
-              width: 'min(1060px, 94vw)',
-              height: 'min(740px, 88vh)',
-              display: 'flex',
-              flexDirection: 'column',
               background: T.layer1,
               color: T.text,
               border: '1px solid ' + T.border2,
-              borderRadius: '12px',
-              overflow: 'hidden',
               boxShadow: '0 18px 48px rgba(0,0,0,0.35)',
               font: '13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif',
             },
@@ -654,7 +723,7 @@ window.__ModuleLoader__.load({
                 flex: '0 0 auto',
               },
             },
-            h('span', { style: { fontWeight: 650, fontSize: '13px' } }, '会话中枢'),
+            h('h1', { id: 'dsh-session-hub-title', style: { fontWeight: 650, fontSize: '13px', margin: 0 } }, '会话中枢'),
             h(
               'span',
               { style: { fontSize: '11px', color: T.text2 } },
@@ -735,6 +804,7 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots'],
       apply(ctx) {
+        ensureStyles()
         ctx.slots.inject('sidebar.footer.action', () =>
           ctx.slots.register({ name: 'sidebar.footer.action', id: 'session-hub', order: 60, label: '会话中枢' }, HubAction),
         )
